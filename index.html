@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FARIS PORTFOLIO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800;900&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; overflow-x: hidden; }
+
+        /* --- CUSTOM CURSOR STYLE --- */
+        .cursor-dot, .cursor-outline {
+            pointer-events: none; position: fixed; top: 0; left: 0;
+            transform: translate(-50%, -50%); border-radius: 50%; z-index: 99999;
+            transition: opacity 0.3s ease-in-out, transform 0.2s ease-out;
+        }
+        .cursor-dot { width: 8px; height: 8px; background-color: #2563eb; }
+        .cursor-outline { width: 40px; height: 40px; border: 2px solid #2563eb; }
+        .cursor-active .cursor-outline {
+            transform: translate(-50%, -50%) scale(1.5);
+            background-color: rgba(37, 99, 235, 0.1);
+            border-color: transparent;
+        }
+        @media (min-width: 768px) {
+            body { cursor: none; }
+            a, button, input, textarea, .project-card { cursor: none; }
+        }
+
+        /* --- ANIMATIONS --- */
+        .fade-in { animation: fadeIn 1.2s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .blob { position: absolute; width: 250px; height: 250px; background: linear-gradient(180deg, rgba(37, 99, 235, 0.15) 0%, rgba(79, 70, 229, 0.15) 100%); filter: blur(40px); border-radius: 50%; z-index: -1; }
+        .floating { animation: float 6s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-20px); } }
+        .project-card { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .project-card:hover { transform: translateY(-10px) scale(1.02); }
+
+        /* --- INFINITE MARQUEE (NAVBAR KELILING) --- */
+        .marquee-wrapper {
+            display: flex;
+            width: max-content;
+            animation: marqueeScroll 28s linear infinite;
+        }
+        .marquee-wrapper:hover {
+            animation-play-state: paused;
+        }
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* --- WELCOME SCREEN & LOADING BAR --- */
+        #welcome-screen {
+            position: fixed; inset: 0; z-index: 9999; display: flex;
+            align-items: center; justify-content: center; background-color: #0f172a;
+            transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .loading-container {
+            width: 200px; height: 2px; background: rgba(255, 255, 255, 0.1);
+            margin: 20px auto 0; border-radius: 10px; overflow: hidden; position: relative;
+        }
+        #loading-bar {
+            position: absolute; left: 0; top: 0; height: 100%; width: 0%;
+            background: #2563eb; box-shadow: 0 0 15px #2563eb; transition: width 0.5s ease-out;
+        }
+        .no-scroll { overflow: hidden; }
+
+        /* --- IMAGE PREVIEW MODAL --- */
+        #preview-modal {
+            position: fixed; inset: 0; z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 1.25rem;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+        #preview-modal.open { opacity: 1; visibility: visible; }
+        #preview-panel {
+            opacity: 0;
+            transform: translateY(50px) scale(0.9);
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+        }
+        #preview-modal.open #preview-panel { opacity: 1; transform: translateY(0) scale(1); }
+        #preview-img.swap { animation: previewImgIn 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes previewImgIn {
+            from { opacity: 0; transform: scale(0.94) translateY(12px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        #preview-info.swap > * { animation: previewTextIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        #preview-info.swap > *:nth-child(2) { animation-delay: 0.06s; }
+        #preview-info.swap > *:nth-child(3) { animation-delay: 0.12s; }
+        #preview-info.swap > *:nth-child(4) { animation-delay: 0.18s; }
+        @keyframes previewTextIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased no-scroll">
+
+    <div class="cursor-dot" id="cursor-dot"></div>
+    <div class="cursor-outline" id="cursor-outline"></div>
+
+    <!-- WELCOME SCREEN -->
+    <div id="welcome-screen">
+        <div class="welcome-content px-6 text-center">
+            <div class="mb-6 inline-block p-4 bg-blue-600 rounded-2xl animate-bounce">
+                <i class="fas fa-code text-3xl text-white"></i>
+            </div>
+            <h1 id="welcome-text" class="text-3xl md:text-5xl font-black text-white tracking-tighter opacity-0 transition-all duration-1000 translate-y-4">
+                Welcome to <span class="text-blue-500">Faris Portfolio</span>
+            </h1>
+            <p id="welcome-sub" class="text-slate-400 mt-4 text-[10px] uppercase tracking-[0.5em] opacity-0 transition-all duration-1000 delay-300">
+                Software Engineering & UI/UX
+            </p>
+            <div class="loading-container opacity-0 transition-opacity duration-700 delay-500" id="loader-parent">
+                <div id="loading-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="fixed w-full bg-white/80 backdrop-blur-md z-[100] border-b border-slate-100">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="text-xl font-black bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent tracking-tighter">Faris Portfolio</a>
+            <div class="hidden md:flex items-center space-x-8 font-semibold text-[11px] uppercase tracking-widest">
+                <a href="#home" class="hover:text-blue-600 transition-colors">Home</a>
+                <a href="#about" class="hover:text-blue-600 transition-colors">About</a>
+                <a href="#skills" class="hover:text-blue-600 transition-colors">Skills</a>
+                <a href="#portfolio" class="hover:text-blue-600 transition-colors">Projects</a>
+                <a href="#contact" class="px-5 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 transition-all font-bold">Contact</a>
+            </div>
+            <button id="mobile-menu-btn" class="md:hidden text-xl text-slate-900"><i class="fas fa-bars-staggered"></i></button>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-slate-100 px-6 py-4 space-y-3 font-semibold text-xs uppercase tracking-widest">
+            <a href="#home" class="block hover:text-blue-600">Home</a>
+            <a href="#about" class="block hover:text-blue-600">About</a>
+            <a href="#skills" class="block hover:text-blue-600">Skills</a>
+            <a href="#portfolio" class="block hover:text-blue-600">Projects</a>
+            <a href="#contact" class="block text-blue-600 font-bold">Contact</a>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section id="home" class="relative min-h-screen flex flex-col justify-center pt-20 overflow-hidden">
+        <div class="blob top-10 -left-10"></div>
+        <div class="blob bottom-0 -right-10"></div>
+        <div class="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-10 items-center w-full my-auto">
+            <div data-aos="fade-right" data-aos-duration="1000">
+                <h1 class="text-5xl md:text-7xl font-black text-slate-900 leading-[1.1] mb-6">Faris <br><span class="text-blue-600">Alvaro</span></h1>
+                <p class="text-base text-slate-500 mb-8 max-w-md leading-relaxed">Software Engineering And UI/UX</p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="#portfolio" class="bg-slate-900 text-white px-8 py-3.5 rounded-xl font-bold hover:bg-blue-600 transition-all text-sm">View Portfolio</a>
+                    <a href="https://canva.link/2cyrsrjoqxy3qku" target="_blank" class="bg-blue-600 text-white px-8 py-3.5 rounded-xl font-bold hover:bg-blue-700 transition-all text-sm flex items-center">
+                        <i class="fas fa-download mr-2"></i> Download CV
+                    </a>
+                </div>
+            </div>
+            <div class="hidden md:block" data-aos="fade-left" data-aos-duration="1200">
+                <div class="relative w-full max-w-[350px] mx-auto floating">
+                    <div class="absolute inset-0 bg-blue-600 rounded-[3rem] rotate-3"></div>
+                    <img src="gyj selpi.jpeg" alt="Faris Alvaro" class="relative z-10 rounded-[3rem] shadow-2xl grayscale hover:grayscale-0 transition-all duration-700">
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll Down Indicator -->
+        <div class="text-center pb-6 pt-8 opacity-60 hover:opacity-100 transition-opacity">
+            <a href="#about" class="inline-flex flex-col items-center text-[11px] font-semibold text-slate-400 tracking-wider">
+                <span>Scroll Down</span>
+                <span class="mt-1 animate-bounce text-slate-600">&darr;</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- NAVBAR KELILING / INFINITE MARQUEE TICKER -->
+    <div class="w-full bg-white border-y border-slate-200/80 py-6 overflow-hidden select-none shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)] relative z-20">
+        <div class="marquee-wrapper flex items-center">
+            <!-- Set 1 -->
+            <div class="flex items-center space-x-10 md:space-x-14 pr-10 md:pr-14">
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">UI/UX Design</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-normal text-slate-400 tracking-tight">Frontend Development</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Laravel Integration</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-normal text-slate-400 tracking-tight">Clean Code Architecture</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Responsive Web</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-normal text-slate-400 tracking-tight">Tailwind CSS</span>
+            </div>
+            <!-- Set 2 (Duplicate untuk looping mulus tanpa putus) -->
+            <div class="flex items-center space-x-10 md:space-x-14 pr-10 md:pr-14" aria-hidden="true">
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">UI/UX Design</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-normal text-slate-400 tracking-tight">Frontend Development</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Laravel Integration</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-normal text-slate-400 tracking-tight">Clean Code Architecture</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Responsive Web</span>
+                <span class="text-blue-600 text-2xl md:text-3xl font-bold leading-none">*</span>
+                <span class="text-xl md:text-2xl font-normal text-slate-400 tracking-tight">Tailwind CSS</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT & SKILLS SECTION (DENGAN ANIMASI MUNCUL & PROGRESS BAR) -->
+    <section id="about" class="py-24 bg-white relative overflow-hidden">
+        <!-- Subtle Grid Background -->
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] pointer-events-none"></div>
+
+        <div class="max-w-6xl mx-auto px-6 relative z-10">
+            <div class="grid lg:grid-cols-12 gap-8 items-stretch">
+                
+                <!-- LEFT CARD: ABOUT ME -->
+                <div class="lg:col-span-7 bg-[#f8fafc] border border-slate-200/80 rounded-[2rem] p-8 md:p-10 relative shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-500 flex flex-col justify-between" data-aos="fade-up" data-aos-duration="900">
+                    
+                    <!-- Floating Badge 02+ -->
+                    <div class="hidden sm:flex flex-col items-center justify-center bg-white border border-slate-100 shadow-lg rounded-2xl px-5 py-3.5 absolute -top-6 right-8" data-aos="zoom-in" data-aos-delay="400" data-aos-duration="700">
+                        <span class="text-2xl font-black text-blue-600 leading-none">02+</span>
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">YEARS CODE</span>
+                    </div>
+
+                    <div>
+                        <!-- Header Profile -->
+                        <div class="flex items-center gap-4 mb-6" data-aos="fade-up" data-aos-delay="150">
+                            <img src="goyounjung.png" alt="Faris Alvaro" class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm">
+                            <div>
+                                <h2 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">About Me</h2>
+                                <p class="text-[11px] font-extrabold text-blue-600 uppercase tracking-wider mt-0.5">METLAND SCHOOL // XII PPLG 2</p>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <p class="text-slate-600 text-sm md:text-[15px] leading-relaxed mb-8" data-aos="fade-up" data-aos-delay="250">
+                            My name is Faris Alvaro, and I am a student at SMK PARIWISATA METLAND SCHOOL. I am a developer focused on building modern, responsive, and easy-to-use websites. I have a passion for UI/UX and I am always ready to solve problems with creative solutions. I believe that a digital product should not only be functional, but also give its users an enjoyable experience.
+                        </p>
+                    </div>
+
+                    <!-- Bottom Info Grid -->
+                    <div class="grid grid-cols-2 gap-y-6 gap-x-4 pt-6 border-t border-slate-200/80" data-aos="fade-up" data-aos-delay="350">
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-400 block mb-1">Location</span>
+                            <span class="text-sm md:text-base font-bold text-slate-900">Bogor, ID</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-400 block mb-1">Role Focus</span>
+                            <span class="text-sm md:text-base font-bold text-slate-900">UI/UX & Web Dev</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-400 block mb-1">Experience</span>
+                            <span class="text-sm md:text-base font-bold text-slate-900">2+ Years</span>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-400 block mb-1">Status</span>
+                            <span class="text-sm md:text-base font-bold text-blue-600 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
+                                Available
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT CARD: SKILLS & INSTRUMENTS -->
+                <div id="skills" class="lg:col-span-5 bg-[#f8fafc] border border-slate-200/80 rounded-[2rem] p-8 md:p-10 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-500 flex flex-col justify-between" data-aos="fade-up" data-aos-delay="200" data-aos-duration="900">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-8" data-aos="fade-up" data-aos-delay="300">Skills & Instruments</h2>
+
+                        <!-- Progress Bars (Terisi otomatis saat di-scroll) -->
+                        <div class="space-y-6 mb-8" id="skills-bars-container">
+                            <!-- Skill 1 -->
+                            <div data-aos="fade-up" data-aos-delay="350">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs md:text-sm font-bold text-slate-800">UI/UX Design</span>
+                                    <span class="text-xs md:text-sm font-black text-blue-600">90%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="skill-progress h-full bg-slate-900 rounded-full transition-all duration-1000 ease-out" data-width="90%" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Skill 2 -->
+                            <div data-aos="fade-up" data-aos-delay="450">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs md:text-sm font-bold text-slate-800">Frontend (React, TW, CSS)</span>
+                                    <span class="text-xs md:text-sm font-black text-blue-600">85%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="skill-progress h-full bg-slate-900 rounded-full transition-all duration-1000 ease-out delay-150" data-width="85%" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Skill 3 -->
+                            <div data-aos="fade-up" data-aos-delay="550">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-xs md:text-sm font-bold text-slate-800">Backend (Laravel, PHP)</span>
+                                    <span class="text-xs md:text-sm font-black text-blue-600">90%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="skill-progress h-full bg-slate-900 rounded-full transition-all duration-1000 ease-out delay-300" data-width="90%" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tools / Instruments Pills -->
+                    <div class="flex flex-wrap gap-2.5 pt-2" data-aos="fade-up" data-aos-delay="600">
+                        <span class="px-4 py-1.5 bg-white border border-slate-200/80 rounded-full text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 hover:-translate-y-0.5 transition-all">Figma</span>
+                        <span class="px-4 py-1.5 bg-white border border-slate-200/80 rounded-full text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 hover:-translate-y-0.5 transition-all">Laravel</span>
+                        <span class="px-4 py-1.5 bg-white border border-slate-200/80 rounded-full text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 hover:-translate-y-0.5 transition-all">React</span>
+                        <span class="px-4 py-1.5 bg-white border border-slate-200/80 rounded-full text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 hover:-translate-y-0.5 transition-all">Tailwind</span>
+                        <span class="px-4 py-1.5 bg-white border border-slate-200/80 rounded-full text-xs font-semibold text-slate-700 hover:border-blue-600 hover:text-blue-600 hover:-translate-y-0.5 transition-all">GitHub</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- PORTFOLIO & CERTIFICATES SECTION -->
+    <section id="portfolio" class="py-24 bg-white border-t border-slate-100">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="text-center mb-8" data-aos="fade-up">
+                <h2 class="text-4xl font-black text-slate-900 mb-4">Featured Projects & Certificates</h2>
+                <div class="w-16 h-1 bg-blue-600 mx-auto rounded-full"></div>
+            </div>
+
+            <div class="max-w-md mx-auto mb-16" data-aos="fade-up">
+                <div class="relative group">
+                    <input type="text" id="searchInput" placeholder="Search projects or certificates..." class="w-full px-6 py-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all text-sm font-medium">
+                    <div class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors">
+                        <i class="fas fa-search"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div id="projectGrid" class="grid md:grid-cols-3 gap-8">
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up">
+                    <img src="Membership Bankkk.jpeg" alt="Project" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Membership Bank</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">The Membership Bank system successfully provides a structured way to manage customer accounts, member data, and banking privileges.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">UI/UX</span>
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Frontend</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="100">
+                    <img src="Purfect mart.jpeg" alt="Project" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Purfect Mart</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Purrfect Mart is a website where you can buy goods and necessities, although it focuses more on games and electronic needs.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-blue-100 text-[10px] font-bold text-blue-600 rounded-full uppercase">Frontend</span>
+                            <span class="px-3 py-1 bg-blue-100 text-[10px] font-bold text-blue-600 rounded-full uppercase">UI/UX</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="TRAVEKOLA.jpeg" alt="Project" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">UI/UX E-Commerce Project</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">I created the Travekola project, inspired by the Traveloka app, as part of a project assignment given by my teacher.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">UI/UX</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up">
+                    <img src="strada sertif.jpeg" alt="Certificate" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">STADA CITRA ORIENTATION</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Successfully completed the orientation program in Indonesia (27 September 2024).</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-blue-100 text-[10px] font-bold text-blue-600 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="100">
+                    <img src="sertif ibm.jpeg" alt="Certificate" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Information Technology (IT) Fundamentals</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">IBM Certificate</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-blue-100 text-[10px] font-bold text-blue-600 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="100">
+                    <img src="selfi.png" alt="Futsal Court Rental Website" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Futsal Court Rental Website</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">This futsal court rental management system provides CRUD features to facilitate efficient field schedule management.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-blue-100 text-[10px] font-bold text-blue-600 rounded-full uppercase">Laravel</span>
+                            <span class="px-3 py-1 bg-blue-100 text-[10px] font-bold text-blue-600 rounded-full uppercase">Frontend</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="smk metlandss (1).jpg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">SMK PARIWISATA METLAND SCHOOL</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Major: Information Technology</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Education</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="lomba dalton nasional.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Indonesian language competition</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris has won a gold medal at the national level.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="lomba dalton provinsi.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Indonesian language competition</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris Alvaro won 1st place in the provincial-level Dalton competition..</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="lomba gsi nasional.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Indonesian language competition</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris has won a gold medal at the national level in the Grand Science Indonesia competition.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="lomba gsi provinsi.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Indonesian language competition</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris has won a gold medal at the provincial level in the Grand Science Indonesia competition.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="sertif it.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Introduction To Front-End Development</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris has completed a comprehensive course on front-end development, mastering HTML, CSS, and JavaScript.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="lomba opsi peraih emas.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Indonesia Science Olympiad</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris has won a gold medal at the National Science Olympiad Festival (FOSNAS) at the national level.</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="sertif arjuna pkl.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Arjuna PKL</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Completed a 3-month internship (Praktik Kerja Lapangan/PKL) at PT Arjuna Global Teknologi Indonesia (AGTI) and received a certificate as proof of experience and skill development in the field of Network Operations Center (NOC).</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="project-card bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-md border border-slate-100" data-aos="fade-up" data-aos-delay="200">
+                    <img src="central course.jpeg" alt="School" class="h-48 w-full object-cover bg-slate-200">
+                    <div class="p-8">
+                        <h3 class="font-bold text-xl mb-3">Central Course</h3>
+                        <p class="text-slate-500 text-xs leading-relaxed mb-6">Faris Alvaro was awarded a Certificate of Achievement in the TOEFL Prediction Test by Central Course (July 2026), achieving a total score of 617 (Listening Comprehension: 54, Structure & Written Expression: 65, and Reading Comprehension: 66)</p>
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-slate-100 text-[10px] font-bold text-slate-400 rounded-full uppercase">Certification</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pesan jika pencarian tidak ditemukan -->
+            <p id="noResult" class="hidden text-center text-slate-400 text-sm font-semibold mt-12">Tidak ada project atau sertifikat dengan judul tersebut.</p>
+        </div>
+    </section>
+
+    <!-- RECORDS & TESTIMONIALS SECTION -->
+    <section id="records" class="py-24 bg-slate-50 border-t border-slate-100">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="grid lg:grid-cols-2 gap-16 items-start">
+
+                <div data-aos="fade-right">
+                    <span class="text-[10px] font-extrabold text-blue-600 uppercase tracking-widest block mb-2">RECORDS</span>
+                    <h2 class="text-4xl font-black text-slate-900 mb-12 tracking-tight">Journey & Awards</h2>
+                    <div class="relative border-l-2 border-slate-200 ml-3 space-y-10">
+                        <div class="relative pl-8">
+                            <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-blue-600 border-4 border-white shadow"></div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">November 2026</span>
+                            <h3 class="text-lg font-bold text-slate-900 mt-1">Industrial Work Experience at PT Arjuna Global Teknologi Indonesia</h3>
+                            <p class="text-slate-500 text-xs mt-2 leading-relaxed">Completed a 3-month internship, gaining practical experience in Network Operations Center (NOC), network monitoring, and technical data management.</p>
+                        </div>
+                        <div class="relative pl-8">
+                            <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-blue-600 border-4 border-white shadow"></div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">August 2026</span>
+                            <h3 class="text-lg font-bold text-slate-900 mt-1">National Gold Medalist — Indonesian Language Competition</h3>
+                            <p class="text-slate-500 text-xs mt-2 leading-relaxed">PT. Garuda Sains Indonesia, Excellence is earned through dedication, and every achievement tells a story.</p>
+                        </div>
+                        <div class="relative pl-8">
+                            <div class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-blue-600 border-4 border-white shadow"></div>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Juli 2026</span>
+                            <h3 class="text-lg font-bold text-slate-900 mt-1">1st Place — Indonesian language competition</h3>
+                            <p class="text-slate-500 text-xs mt-2 leading-relaxed">Turning words into excellence, achieving 1st Place at the West Java Provincial Level.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div data-aos="fade-left">
+                    <span class="text-[10px] font-extrabold text-blue-600 uppercase tracking-widest block mb-2">TESTIMONIALS</span>
+                    <h2 class="text-4xl font-black text-slate-900 mb-12 tracking-tight">What People Say</h2>
+                    <div class="space-y-6">
+                        <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm relative">
+                            <div class="flex text-yellow-400 text-xs mb-3">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            </div>
+                            <p class="text-slate-600 text-xs leading-relaxed mb-6 italic">"Faris built the website for my business very professionally. The design is stunning, responsive, and completed on time. Highly satisfied!"</p>
+                            <div class="flex items-center space-x-3 pt-4 border-t border-slate-100">
+                                <div class="w-10 h-10 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shadow">VR</div>
+                                <div>
+                                    <h4 class="font-bold text-xs text-slate-900">Veria Rajatunggal</h4>
+                                    <p class="text-[9px] text-slate-400 uppercase tracking-widest font-semibold">IT Teacher</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-8 rounded-[2rem] border border-slate-100 shadow-sm relative">
+                            <div class="flex text-yellow-400 text-xs mb-3">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            </div>
+                            <p class="text-slate-600 text-xs leading-relaxed mb-6 italic">"His UI design is incredibly detailed and thoughtful. He truly understands user needs and delivers ready-to-use prototypes."</p>
+                            <div class="flex items-center space-x-3 pt-4 border-t border-slate-100">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center shadow">AM</div>
+                                <div>
+                                    <h4 class="font-bold text-xs text-slate-900">Asri Maharani</h4>
+                                    <p class="text-[9px] text-slate-400 uppercase tracking-widest font-semibold">Mathematics Teacher</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTACT SECTION -->
+    <section id="contact" class="relative min-h-screen flex flex-col justify-between overflow-hidden bg-slate-50 border-t border-slate-100">
+        <!-- Subtle Grid Background -->
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,#eef2f6_1px,transparent_1px),linear-gradient(to_bottom,#eef2f6_1px,transparent_1px)] bg-[size:7rem_7rem] pointer-events-none"></div>
+
+        <!-- Giant background text -->
+        <div class="absolute top-0 left-0 w-full text-center font-black leading-none tracking-tighter text-slate-900/[0.04] text-[24vw] select-none pointer-events-none whitespace-nowrap" aria-hidden="true">CONNECT</div>
+
+        <!-- Main content -->
+        <div class="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-6 pt-32 pb-20" data-aos="fade-up">
+            <h2 class="text-5xl md:text-7xl font-black text-slate-900 tracking-tighter leading-[1.05] mb-8">Let's build together.</h2>
+            <p class="text-base md:text-lg text-slate-500 max-w-xl leading-relaxed mb-12">Open for new opportunities, freelance work, or simply a creative chat. Reach out, and I'll get back to you promptly.</p>
+
+            <!-- Tombol langsung menuju Gmail -->
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=farisalvaro55@gmail.com" target="_blank" rel="noopener"
+               class="inline-flex items-center px-12 py-5 bg-blue-600 text-white font-bold text-base rounded-full shadow-[0_10px_30px_-8px_rgba(37,99,235,0.6)] hover:bg-blue-700 hover:-translate-y-1 transition-all duration-300">
+                farisalvaro55@gmail.com
+            </a>
+        </div>
+
+        <!-- Footer -->
+        <div class="relative z-10 w-full max-w-6xl mx-auto px-6 pb-10">
+            <div class="border-t border-slate-200 pt-10 flex flex-col sm:flex-row items-center justify-between gap-6">
+                <p class="text-sm md:text-base text-slate-500">&copy; 2026 Faris Alvaro. All Rights Reserved.</p>
+                <a href="https://instagram.com/faris.alvr_" target="_blank" rel="noopener" aria-label="Instagram" class="text-xl text-slate-500 hover:text-blue-600 transition-colors"><i class="fab fa-instagram"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- IMAGE PREVIEW MODAL -->
+    <div id="preview-modal" aria-hidden="true">
+        <div id="preview-panel" class="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-white rounded-[2rem] shadow-2xl grid md:grid-cols-5">
+            <!-- Tombol tutup -->
+            <button id="preview-close" aria-label="Close preview" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-white/90 shadow-md flex items-center justify-center text-slate-700 hover:bg-blue-600 hover:text-white hover:rotate-90 transition-all duration-300">
+                <i class="fas fa-xmark"></i>
+            </button>
+
+            <!-- Gambar -->
+            <div class="md:col-span-3 bg-slate-100 flex items-center justify-center p-4 md:p-6 relative min-h-[240px]">
+                <img id="preview-img" src="" alt="" class="max-h-[70vh] w-full object-contain rounded-2xl">
+                <button id="preview-prev" aria-label="Previous" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow-md flex items-center justify-center text-slate-700 hover:bg-blue-600 hover:text-white hover:-translate-x-0.5 transition-all">
+                    <i class="fas fa-chevron-left text-sm"></i>
+                </button>
+                <button id="preview-next" aria-label="Next" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 shadow-md flex items-center justify-center text-slate-700 hover:bg-blue-600 hover:text-white hover:translate-x-0.5 transition-all">
+                    <i class="fas fa-chevron-right text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Detail -->
+            <div id="preview-info" class="md:col-span-2 p-8 md:p-10 flex flex-col justify-center">
+                <span id="preview-counter" class="text-[11px] font-bold text-blue-600 tracking-widest mb-3"></span>
+                <h3 id="preview-title" class="font-black text-2xl text-slate-900 leading-tight mb-4"></h3>
+                <p id="preview-desc" class="text-slate-500 text-sm leading-relaxed mb-6"></p>
+                <div id="preview-tags" class="flex flex-wrap gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        // Initialize AOS (once: false agar animasi muncul kembali setiap kali di-scroll ke bagian tersebut)
+        AOS.init({
+            once: false,
+            mirror: true,
+            offset: 80
+        });
+
+        // Animasi Progress Bar Skills saat di-scroll
+        const skillsContainer = document.getElementById('skills-bars-container');
+        const skillBars = document.querySelectorAll('.skill-progress');
+
+        const skillObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    skillBars.forEach(bar => {
+                        bar.style.width = bar.getAttribute('data-width');
+                    });
+                } else {
+                    skillBars.forEach(bar => {
+                        bar.style.width = '0%';
+                    });
+                }
+            });
+        }, { threshold: 0.3 });
+
+        if (skillsContainer) {
+            skillObserver.observe(skillsContainer);
+        }
+
+        // Welcome Screen & Loading Animation
+        window.addEventListener('load', () => {
+            const welcomeScreen = document.getElementById('welcome-screen');
+            const welcomeText = document.getElementById('welcome-text');
+            const welcomeSub = document.getElementById('welcome-sub');
+            const loaderParent = document.getElementById('loader-parent');
+            const loadingBar = document.getElementById('loading-bar');
+
+            setTimeout(() => {
+                welcomeText.classList.remove('opacity-0', 'translate-y-4');
+                welcomeSub.classList.remove('opacity-0');
+                loaderParent.classList.remove('opacity-0');
+                loadingBar.style.width = '100%';
+            }, 200);
+
+            setTimeout(() => {
+                welcomeScreen.style.opacity = '0';
+                document.body.classList.remove('no-scroll');
+                setTimeout(() => {
+                    welcomeScreen.style.display = 'none';
+                    AOS.refresh();
+                }, 1000);
+            }, 1800);
+        });
+
+        // Custom Cursor
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorOutline = document.getElementById('cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 250, fill: "forwards" });
+        });
+
+        document.querySelectorAll('a, button, input, textarea, .project-card').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('cursor-active'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-active'));
+        });
+
+        // Mobile Menu Toggle
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Search Filter for Projects & Certificates (tepat sasaran: cocok ke JUDUL dulu)
+        const searchInput = document.getElementById('searchInput');
+        const projectCards = document.querySelectorAll('#projectGrid .project-card');
+        const noResult = document.getElementById('noResult');
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim().toLowerCase();
+            const words = query.split(/\s+/).filter(Boolean);
+
+            // Kolom kosong: tampilkan semua
+            if (words.length === 0) {
+                projectCards.forEach(card => card.style.display = 'block');
+                noResult.classList.add('hidden');
+                return;
+            }
+
+            // 1) Cari berdasarkan judul (semua kata harus ada di judul)
+            const titleMatches = [...projectCards].filter(card => {
+                const title = card.querySelector('h3').innerText.toLowerCase();
+                return words.every(w => title.includes(w));
+            });
+
+            // 2) Jika tidak ada judul yang cocok, baru cari di deskripsi & kategori
+            let results = titleMatches;
+            if (results.length === 0) {
+                results = [...projectCards].filter(card => {
+                    const text = card.innerText.toLowerCase();
+                    return words.every(w => text.includes(w));
+                });
+            }
+
+            projectCards.forEach(card => {
+                card.style.display = results.includes(card) ? 'block' : 'none';
+            });
+            noResult.classList.toggle('hidden', results.length > 0);
+        });
+
+        // Image Preview Modal (klik kartu untuk melihat gambar lebih besar)
+        const previewModal = document.getElementById('preview-modal');
+        const previewImg = document.getElementById('preview-img');
+        const previewInfo = document.getElementById('preview-info');
+        const previewTitle = document.getElementById('preview-title');
+        const previewDesc = document.getElementById('preview-desc');
+        const previewTags = document.getElementById('preview-tags');
+        const previewCounter = document.getElementById('preview-counter');
+        const previewClose = document.getElementById('preview-close');
+        const previewPrev = document.getElementById('preview-prev');
+        const previewNext = document.getElementById('preview-next');
+
+        let visibleCards = [];
+        let currentIndex = 0;
+
+        function retriggerAnimation(el) {
+            el.classList.remove('swap');
+            void el.offsetWidth; // paksa reflow agar animasi bisa diputar ulang
+            el.classList.add('swap');
+        }
+
+        function fillPreview(card) {
+            const img = card.querySelector('img');
+            previewImg.src = img.getAttribute('src');
+            previewImg.alt = card.querySelector('h3').innerText;
+            previewTitle.textContent = card.querySelector('h3').innerText;
+            previewDesc.textContent = card.querySelector('p').innerText;
+            previewTags.innerHTML = card.querySelector('.flex.gap-2').innerHTML;
+            previewCounter.textContent = (currentIndex + 1) + ' / ' + visibleCards.length;
+            retriggerAnimation(previewImg);
+            retriggerAnimation(previewInfo);
+
+            const single = visibleCards.length <= 1;
+            previewPrev.style.display = single ? 'none' : 'flex';
+            previewNext.style.display = single ? 'none' : 'flex';
+        }
+
+        function openPreview(card) {
+            visibleCards = [...projectCards].filter(c => c.style.display !== 'none');
+            currentIndex = visibleCards.indexOf(card);
+            fillPreview(card);
+            previewModal.classList.add('open');
+            previewModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('no-scroll');
+        }
+
+        function closePreview() {
+            previewModal.classList.remove('open');
+            previewModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('no-scroll');
+        }
+
+        function stepPreview(direction) {
+            if (visibleCards.length <= 1) return;
+            currentIndex = (currentIndex + direction + visibleCards.length) % visibleCards.length;
+            fillPreview(visibleCards[currentIndex]);
+        }
+
+        projectCards.forEach(card => {
+            card.addEventListener('click', () => openPreview(card));
+        });
+
+        previewClose.addEventListener('click', closePreview);
+        previewPrev.addEventListener('click', () => stepPreview(-1));
+        previewNext.addEventListener('click', () => stepPreview(1));
+
+        // Klik area gelap di luar kotak untuk menutup
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) closePreview();
+        });
+
+        // Keyboard: Esc tutup, panah kiri/kanan pindah
+        document.addEventListener('keydown', (e) => {
+            if (!previewModal.classList.contains('open')) return;
+            if (e.key === 'Escape') closePreview();
+            if (e.key === 'ArrowLeft') stepPreview(-1);
+            if (e.key === 'ArrowRight') stepPreview(1);
+        });
+    </script>
+</body>
+</html>
